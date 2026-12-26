@@ -11,6 +11,18 @@ using Loadstar.Audio;
 Console.WriteLine($"Process is {(Environment.Is64BitProcess ? "64" : "32")}-bit, CLR {Environment.Version}");
 
 Library.CheckAbi();
+using (var mesh = MeshContext.FromTriangles(new[] { new Vec3(), new Vec3(1,0,0), new Vec3(1,0,1), new Vec3(0,0,1) },
+    new uint[] { 0,1,2,0,2,3 }))
+{
+    var fromPoint = new Vec3(0.8f,0,0.2f);
+    var toPoint = new Vec3(0.2f,0,0.8f);
+    var route = mesh.FindPath(fromPoint, toPoint)!;
+    Expect(route.Nodes.Length == 2 && mesh.Funnel(route, fromPoint, toPoint).Length == 2
+        && mesh.Raycast(0,1,fromPoint,toPoint), "mesh route and direct corridor");
+    mesh.SetBlocked(0,true,1);
+    Expect(!mesh.ReachableNodes(0)[1] && mesh.FindPath(fromPoint,toPoint) == null, "directed mesh block");
+}
+if (args.Contains("--mesh-only")) return 0;
 Console.WriteLine($"ABI version {Library.AbiVersion} OK");
 
 Expect(Marshal.SizeOf(typeof(Vec3)) == 12 && Marshal.SizeOf(typeof(TileEdgeOverride)) == 16

@@ -3,7 +3,7 @@
 //! Layers (each usable without the ones above it — see `docs/spec.md`):
 //! 1. [`geometry`] — Vec3, bounds, nearest-point, bearing/distance
 //! 2. [`graph`] — A*, flood fill, goal candidates, segment compression
-//! 3. [`tile`] — tile grids (directed edges + links); nav meshes later
+//! 3. [`tile`] — tile grids (directed edges + links); [`mesh`] navigation surfaces
 //! 4. [`entities`] — numeric records, snapshot diffing
 //! 5. [`tracker`] — selection state machines with declarative filters
 //!
@@ -18,5 +18,6 @@ pub mod context;
 pub mod entities;
 pub mod geometry;
 pub mod graph;
+pub mod mesh;
 pub mod tile;
 pub mod tracker;

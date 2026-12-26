@@ -13,6 +13,8 @@
 //! - `bool` parameters are C `_Bool` (one byte); bindings must marshal them as such.
 //! - This is the only crate in the workspace that may contain `unsafe`.
 
+pub mod mesh;
+
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 #[cfg(feature = "audio")]

@@ -86,6 +86,8 @@ typedef struct LsAudioDevice LsAudioDevice;
  */
 typedef struct LsContext LsContext;
 
+typedef struct LsMeshContext LsMeshContext;
+
 /**
  * Opaque: a path result (spec §8). Exported to C as `LsPath`.
  */
@@ -296,6 +298,19 @@ typedef struct LsPathSegment {
   uint32_t _reserved;
   uint64_t link_id;
 } LsPathSegment;
+
+/**
+ * Directed crossing. A link uses a and b as departure and arrival points.
+ */
+typedef struct LsPortal {
+  uint32_t from;
+  uint32_t to;
+  struct LsVec3 a;
+  struct LsVec3 b;
+  uint64_t link_id;
+  float cost;
+  uint8_t is_link;
+} LsPortal;
 
 #if defined(LOADSTAR_AUDIO)
 typedef struct LsAudioDeviceConfig {
@@ -1105,6 +1120,125 @@ enum LsStatus ls_path_segments(const struct LsContext *ctx,
  * `path` must be null or a path handle from a path query (`ls_find_path`, `ls_find_path_to_nodes` or `ls_find_path_to_entity`) that has not been released, and no other call may be using it. It is dangling after this call.
  */
 void ls_path_free(struct LsPath *path);
+
+/**
+ * Use triangle indices or, with explicit=1, sequential polygon vertex counts and directed portals.
+ * # Safety
+ * Non-null handles must be live and exclusive during the call. Arrays must have the stated
+ * lengths and output pointers must be writable, aligned and disjoint from inputs.
+ */
+enum LsStatus ls_mesh_context_create(const struct LsVec3 *v,
+                                     uintptr_t n,
+                                     const uint32_t *indices,
+                                     uintptr_t count,
+                                     const struct LsPortal *portals,
+                                     uintptr_t num,
+                                     uint8_t explicit_,
+                                     struct LsMeshContext **out);
+
+/**
+ * Consume a mesh handle exactly once.
+ * # Safety
+ * Non-null handles must be live and exclusive during the call. Arrays must have the stated
+ * lengths and output pointers must be writable, aligned and disjoint from inputs.
+ */
+enum LsStatus ls_mesh_destroy(struct LsMeshContext *ctx);
+
+/**
+ * Bounded horizontal and vertical projection.
+ * # Safety
+ * Non-null handles must be live and exclusive during the call. Arrays must have the stated
+ * lengths and output pointers must be writable, aligned and disjoint from inputs.
+ */
+enum LsStatus ls_mesh_project(const struct LsMeshContext *ctx,
+                              struct LsVec3 p,
+                              float h,
+                              float y,
+                              uint32_t *id,
+                              struct LsVec3 *q);
+
+/**
+ * Node position.
+ * # Safety
+ * Non-null handles must be live and exclusive during the call. Arrays must have the stated
+ * lengths and output pointers must be writable, aligned and disjoint from inputs.
+ */
+enum LsStatus ls_mesh_center(const struct LsMeshContext *ctx, uint32_t id, struct LsVec3 *q);
+
+/**
+ * Block a directed crossing or the entire node with to=UINT32_MAX.
+ * # Safety
+ * Non-null handles must be live and exclusive during the call. Arrays must have the stated
+ * lengths and output pointers must be writable, aligned and disjoint from inputs.
+ */
+enum LsStatus ls_mesh_set_blocked(struct LsMeshContext *ctx,
+                                  uint32_t id,
+                                  uint32_t to,
+                                  uint8_t value);
+
+/**
+ * Search to any target node. Release with ls_path_free.
+ * # Safety
+ * Non-null handles must be live and exclusive during the call. Arrays must have the stated
+ * lengths and output pointers must be writable, aligned and disjoint from inputs.
+ */
+enum LsStatus ls_mesh_find(const struct LsMeshContext *ctx,
+                           uint32_t start,
+                           const uint32_t *ids,
+                           uintptr_t n,
+                           struct LsPath **out);
+
+/**
+ * Check direct surface traversal.
+ * # Safety
+ * Non-null handles must be live and exclusive during the call. Arrays must have the stated
+ * lengths and output pointers must be writable, aligned and disjoint from inputs.
+ */
+enum LsStatus ls_mesh_raycast(const struct LsMeshContext *ctx,
+                              uint32_t start,
+                              uint32_t end,
+                              struct LsVec3 a,
+                              struct LsVec3 b,
+                              uint8_t *out);
+
+/**
+ * Mesh funnel. Same buffer convention as ls_path_nodes.
+ * # Safety
+ * Non-null handles must be live and exclusive during the call. Arrays must have the stated
+ * lengths and output pointers must be writable, aligned and disjoint from inputs.
+ */
+enum LsStatus ls_mesh_funnel(const struct LsMeshContext *ctx,
+                             const uint32_t *ids,
+                             uintptr_t n,
+                             struct LsVec3 a,
+                             struct LsVec3 b,
+                             struct LsVec3 *buf,
+                             uintptr_t capacity,
+                             uintptr_t *written);
+
+/**
+ * Mesh reachable. Same buffer convention as ls_path_nodes.
+ * # Safety
+ * Non-null handles must be live and exclusive during the call. Arrays must have the stated
+ * lengths and output pointers must be writable, aligned and disjoint from inputs.
+ */
+enum LsStatus ls_mesh_reachable(const struct LsMeshContext *ctx,
+                                uint32_t start,
+                                uint8_t *buf,
+                                uintptr_t capacity,
+                                uintptr_t *written);
+
+/**
+ * Mesh project_bounds. Same buffer convention as ls_path_nodes.
+ * # Safety
+ * Non-null handles must be live and exclusive during the call. Arrays must have the stated
+ * lengths and output pointers must be writable, aligned and disjoint from inputs.
+ */
+enum LsStatus ls_mesh_project_bounds(const struct LsMeshContext *ctx,
+                                     struct LsBoundsDesc bounds,
+                                     uint32_t *buf,
+                                     uintptr_t capacity,
+                                     uintptr_t *written);
 
 #if defined(LOADSTAR_AUDIO)
 /**

@@ -171,6 +171,23 @@ Memory: bitmask (4 bits/cell/layer) + exception table for the rare edges with la
 - Query-time **portal-width filtering** (annotate triangle crossings with portal width; A* rejects portals narrower than agent diameter; funnel inflates corners by radius) is the later addition for one-mesh-many-sizes situations.
 - String-pulling/funnel is a **path utility** (nodes → smooth waypoints), not part of search.
 
+#### Mesh query surface
+
+Use one mesh context per baked agent surface. Triangle import matches exact, oppositely
+oriented world-space edges with exactly two owners. For seams, subedges, one-way crossings
+or overlapping islands, upload flattened convex polygon loops with vertex counts and directed
+portals instead. Keep polygons planar, with nonzero XZ area. One crossing per ordered pair.
+Link endpoints lie on their respective faces. Ordinary edge cost is center distance; explicit
+link costs switch the heuristic to zero. These costs rank corridors, not final walking distance.
+
+Project endpoints with explicit horizontal and vertical limits. Search returns ordinary node
+paths with link indices. Funnel is an optional XZ steering view, preserving link endpoints.
+Sample ground height in the host while traversing slopes. Raycast tests a direct XZ segment
+through open portals. Project point, box or sphere bounds to nodes before applying whole-node
+blocks; consumers aggregate overlapping blockers. Disable a directed edge for a closed portal.
+Replace the context when geometry changes. Node IDs and corridors are local to that snapshot.
+Mesh queries are standalone; the tile entity registry and trackers remain separate.
+
 ### 6.3 Links (off-grid / off-mesh connections)
 
 Connectivity has two stores feeding the same neighbor function:
